@@ -1,3 +1,4 @@
+import { translate } from "../localize";
 import { LitElement, html, css, TemplateResult, nothing, svg } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ExtendedHomeAssistant } from "../types";
@@ -67,8 +68,12 @@ export class WfcWindIndicator extends LitElement {
         viewBox="0 0 ${boxSize} ${boxSize}"
         role="img"
         aria-label="${hasBearing
-          ? `Wind speed: ${speed}, bearing: ${bearing} degrees`
-          : `Wind speed: ${speed}`}"
+          ? translate(
+              this.hass,
+              "Wind speed: {speed}, bearing: {bearing} degrees",
+              { speed, bearing: String(bearing) }
+            )
+          : translate(this.hass, "Wind speed: {speed}", { speed })}"
       >
         <circle
           cx="${cx}"

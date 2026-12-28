@@ -1,3 +1,4 @@
+import { getProfileLanguage, translate } from "./localize";
 import { merge } from "lodash-es";
 import { property, query, state } from "lit/decorators.js";
 import { styles } from "./weather-forecast-card.styles";
@@ -129,12 +130,15 @@ export class WeatherForecastCard extends LitElement {
 
   public setConfig(config: WeatherForecastCardConfig): void {
     if (!config || !config.entity) {
-      throw new Error("entity is required");
+      throw new Error(translate(this.hass, "entity is required"));
     }
 
     if (config.show_current === false && config.show_forecast === false) {
       throw new Error(
-        "At least one of show_current or show_forecast must be true"
+        translate(
+          this.hass,
+          "At least one of show_current or show_forecast must be true"
+        )
       );
     }
 
@@ -142,14 +146,18 @@ export class WeatherForecastCard extends LitElement {
       config.forecast?.daily_slots != null &&
       config.forecast.daily_slots <= 0
     ) {
-      throw new Error("daily_slots must be greater than 0");
+      throw new Error(
+        translate(this.hass, "daily_slots must be greater than 0")
+      );
     }
 
     if (
       config.forecast?.hourly_slots != null &&
       config.forecast.hourly_slots <= 0
     ) {
-      throw new Error("hourly_slots must be greater than 0");
+      throw new Error(
+        translate(this.hass, "hourly_slots must be greater than 0")
+      );
     }
 
     if (
@@ -161,7 +169,11 @@ export class WeatherForecastCard extends LitElement {
           config.forecast.temperature_precision > MAX_TEMPERATURE_PRECISION))
     ) {
       throw new Error(
-        `temperature_precision must be 0 or greater and at most ${MAX_TEMPERATURE_PRECISION}`
+        translate(
+          this.hass,
+          "temperature_precision must be 0 or greater and at most {max}",
+          { max: MAX_TEMPERATURE_PRECISION }
+        )
       );
     }
 
@@ -297,7 +309,12 @@ export class WeatherForecastCard extends LitElement {
   }
 
   protected shouldUpdate(changedProperties: PropertyValues): boolean {
+    const previousHass = changedProperties.get("hass") as
+      | ExtendedHomeAssistant
+      | undefined;
     return (
+      (changedProperties.has("hass") &&
+        getProfileLanguage(previousHass) !== getProfileLanguage(this.hass)) ||
       hasConfigOrEntityChanged(this, changedProperties, false) ||
       this.hasReferencedCurrentEntityChanged(changedProperties) ||
       changedProperties.has("_dailyForecastEvent") ||

@@ -1,3 +1,4 @@
+import { weatherAttributeLabel } from "../localize";
 import { html, LitElement, nothing, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -128,7 +129,11 @@ export class WfcCurrentWeatherAttributes extends LitElement {
               .hass=${this.hass}
               .stateObj=${stateObj}
               .attribute=${attribute}
-              .icon=${resolveAttributeIcon(attribute, explicitIcon, customEntity)}
+              .icon=${resolveAttributeIcon(
+                attribute,
+                explicitIcon,
+                customEntity
+              )}
             ></ha-attribute-icon>
           `;
 
@@ -171,10 +176,12 @@ export class WfcCurrentWeatherAttributes extends LitElement {
   }
 
   private localize = (attribute: string): string => {
-    return (
-      this.hass.formatEntityAttributeName(this.weatherEntity, attribute) ||
-      this.hass.localize(getLocalizationKey(attribute)) ||
-      capitalize(attribute).replace(/_/g, " ")
+    return weatherAttributeLabel(
+      this.hass,
+      attribute,
+      () =>
+        this.hass.formatEntityAttributeName(this.weatherEntity, attribute) ||
+        this.hass.localize(getLocalizationKey(attribute))
     );
   };
 }

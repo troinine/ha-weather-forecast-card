@@ -1,3 +1,4 @@
+import { getProfileLanguage } from "./localize";
 import { HomeAssistant, TimeFormat } from "custom-card-helpers";
 import { STATE_NOT_RUNNING } from "home-assistant-js-websocket";
 import * as SunCalc from "suncalc";
@@ -206,7 +207,7 @@ export const useAmPm = memoizeOne(
 );
 
 export const getLocale = (hass: HomeAssistant | undefined): string => {
-  return hass?.locale?.language || navigator.language || "en";
+  return getProfileLanguage(hass) || navigator.language || "en";
 };
 
 export const toDate = (datetime: string | Date): Date => {

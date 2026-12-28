@@ -1,3 +1,4 @@
+import { weatherAttributeLabel } from "../localize";
 import { html, LitElement, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { DragScrollController } from "../controllers/drag-scroll-controller";
@@ -985,11 +986,17 @@ export class WfcForecastChart extends LitElement {
       return this.hass.localize("ui.card.weather.forecast");
     }
 
-    return (
-      this.hass.formatEntityAttributeName(
-        this.weatherEntity,
-        this._selectedAttribute
-      ) || this.hass.localize("ui.card.weather.forecast")
+    return this._chartAttributeLabel(this._selectedAttribute);
+  }
+
+  private _chartAttributeLabel(attribute: string): string {
+    return weatherAttributeLabel(
+      this.hass,
+      attribute,
+      (key) =>
+        (attribute !== "precipitation" &&
+          this.hass.formatEntityAttributeName(this.weatherEntity, attribute)) ||
+        this.hass.localize(key)
     );
   }
 
@@ -1014,9 +1021,8 @@ export class WfcForecastChart extends LitElement {
     return CHART_ATTRIBUTES.filter(hasData).map((attr) => ({
       label:
         attr === "temperature_and_precipitation"
-          ? `${this.hass.formatEntityAttributeName(this.weatherEntity, "temperature")}, ${this.hass.localize("ui.card.weather.attributes.precipitation")}`
-          : this.hass.formatEntityAttributeName(this.weatherEntity, attr) ||
-            attr,
+          ? `${this._chartAttributeLabel("temperature")}, ${this._chartAttributeLabel("precipitation")}`
+          : this._chartAttributeLabel(attr),
       icon:
         attr === "temperature_and_precipitation"
           ? "mdi:water-thermometer"
