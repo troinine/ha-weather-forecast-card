@@ -1,3 +1,4 @@
+import { translate } from "../localize";
 import {
   css,
   html,
@@ -108,8 +109,10 @@ export class WfcForecastHeaderItems extends LitElement {
     if (isTwiceDaily) {
       const dayNightLabel =
         this.forecast.is_daytime !== false
-          ? this.hass.localize("ui.card.weather.day") || "Day"
-          : this.hass.localize("ui.card.weather.night") || "Night";
+          ? this.hass.localize("ui.card.weather.day") ||
+            translate(this.hass, "Day")
+          : this.hass.localize("ui.card.weather.night") ||
+            translate(this.hass, "Night");
 
       return {
         label: formatDay(this.hass, this.forecast.datetime),

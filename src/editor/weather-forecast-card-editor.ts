@@ -4,7 +4,6 @@ import { LitElement, html, css, TemplateResult, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { mdiDelete, mdiPlaylistPlus } from "@mdi/js";
 import memoizeOne from "memoize-one";
-import { capitalize } from "lodash-es";
 import {
   fireEvent,
   LovelaceCardEditor,
@@ -24,7 +23,23 @@ import {
   WeatherForecastCardForecastActionConfig,
   WeatherForecastCardForecastConfig,
 } from "../types";
+import { translate, weatherAttributeLabel } from "../localize";
 import { supportsEntityNames } from "../entity-name";
+
+const effectLabels = {
+  rain: "Rain",
+  snow: "Snow",
+  lightning: "Lightning",
+  sky: "Sky",
+  moon: "Moon",
+  sun: "Sun",
+  cloud: "Cloud",
+} as const;
+
+const layoutLabels = {
+  default: "Default",
+  compact: "Compact",
+} as const;
 
 // Device class mapping for attribute entity selectors
 const ATTRIBUTE_DEVICE_CLASS_MAP: Record<
@@ -230,7 +245,7 @@ export class WeatherForecastCardEditor
             multiple: true,
             options: WEATHER_EFFECTS.map((effect) => ({
               value: effect,
-              label: capitalize(effect),
+              label: translate(this.hass, effectLabels[effect]),
             })),
           },
         },
@@ -261,9 +276,7 @@ export class WeatherForecastCardEditor
             multiple: true,
             options: CURRENT_WEATHER_ATTRIBUTES.map((attribute) => ({
               value: attribute,
-              label:
-                localize(`ui.card.weather.attributes.${attribute}`) ||
-                capitalize(attribute).replace(/_/g, " "),
+              label: weatherAttributeLabel(this.hass, attribute, localize),
             })),
           },
         },
@@ -276,9 +289,7 @@ export class WeatherForecastCardEditor
           select: {
             options: CURRENT_WEATHER_ATTRIBUTES.map((attribute) => ({
               value: attribute,
-              label:
-                localize(`ui.card.weather.attributes.${attribute}`) ||
-                capitalize(attribute).replace(/_/g, " "),
+              label: weatherAttributeLabel(this.hass, attribute, localize),
             })),
           },
         },
@@ -291,7 +302,7 @@ export class WeatherForecastCardEditor
           select: {
             options: CURRENT_WEATHER_ATTRIBUTES_LAYOUTS.map((layout) => ({
               value: layout,
-              label: capitalize(layout),
+              label: translate(this.hass, layoutLabels[layout]),
             })),
           },
         },
@@ -308,11 +319,11 @@ export class WeatherForecastCardEditor
             options: [
               {
                 value: "simple",
-                label: "Simple",
+                label: translate(this.hass, "Simple"),
               },
               {
                 value: "chart",
-                label: "Chart",
+                label: translate(this.hass, "Chart"),
               },
             ],
           },
@@ -328,9 +339,8 @@ export class WeatherForecastCardEditor
               value: attribute,
               label:
                 attribute === "temperature_and_precipitation"
-                  ? `${localize("ui.card.weather.attributes.temperature") || "Temperature"}, ${localize("ui.card.weather.attributes.precipitation") || "Precipitation"}`
-                  : localize(`ui.card.weather.attributes.${attribute}`) ||
-                    capitalize(attribute).replace(/_/g, " "),
+                  ? `${weatherAttributeLabel(this.hass, "temperature", localize)}, ${weatherAttributeLabel(this.hass, "precipitation", localize)}`
+                  : weatherAttributeLabel(this.hass, attribute, localize),
             })),
           },
         },
@@ -348,31 +358,35 @@ export class WeatherForecastCardEditor
                 label:
                   localize(
                     "ui.panel.lovelace.editor.card.weather-forecast.none"
-                  ) || "(no attribute)",
+                  ) || translate(this.hass, "(no attribute)"),
               },
               {
                 value: "wind_bearing",
-                label:
-                  localize("ui.card.weather.attributes.wind_bearing") ||
-                  "Wind bearing",
+                label: weatherAttributeLabel(
+                  this.hass,
+                  "wind_bearing",
+                  localize
+                ),
               },
               {
                 value: "wind_direction",
-                label:
-                  localize("ui.card.weather.attributes.wind_direction") ||
-                  "Wind direction",
+                label: weatherAttributeLabel(
+                  this.hass,
+                  "wind_direction",
+                  localize
+                ),
               },
               {
                 value: "precipitation_probability",
-                label:
-                  localize(
-                    "ui.card.weather.attributes.precipitation_probability"
-                  ) || "Precipitation probability",
+                label: weatherAttributeLabel(
+                  this.hass,
+                  "precipitation_probability",
+                  localize
+                ),
               },
               {
                 value: "uv_index",
-                label:
-                  localize("ui.card.weather.attributes.uv_index") || "UV index",
+                label: weatherAttributeLabel(this.hass, "uv_index", localize),
               },
             ],
           },
@@ -560,15 +574,15 @@ export class WeatherForecastCardEditor
                 options: [
                   {
                     value: "both",
-                    label: "Hourly and daily",
+                    label: translate(this.hass, "Hourly and daily"),
                   },
                   {
                     value: "daily",
-                    label: "Daily only",
+                    label: translate(this.hass, "Daily only"),
                   },
                   {
                     value: "hourly",
-                    label: "Hourly only",
+                    label: translate(this.hass, "Hourly only"),
                   },
                 ],
               },
@@ -629,12 +643,14 @@ export class WeatherForecastCardEditor
     return html`
       <ha-expansion-panel outlined>
         <div slot="header" role="heading" aria-level="3">
-          Custom entity attributes
+          ${translate(this.hass, "Custom entity attributes")}
         </div>
         <div class="custom-attributes">
           <p>
-            Display any entity's state as an attribute. Pick an entity and
-            optionally override its label and icon.
+            ${translate(
+              this.hass,
+              "Display any entity's state as an attribute. Pick an entity and optionally override its label and icon."
+            )}
           </p>
           ${customItems.map((item, index) =>
             this._renderCustomAttributeRow(item, index)
@@ -647,7 +663,7 @@ export class WeatherForecastCardEditor
           >
             <ha-svg-icon slot="start" .path=${mdiPlaylistPlus}></ha-svg-icon>
             ${this.hass.localize("ui.panel.lovelace.editor.entities.add") ||
-            "Add entity"}
+            translate(this.hass, "Add entity")}
           </ha-button>
         </div>
       </ha-expansion-panel>
@@ -670,7 +686,8 @@ export class WeatherForecastCardEditor
         ></ha-form>
         <ha-icon-button
           .path=${mdiDelete}
-          .label=${this.hass.localize("ui.common.remove") || "Remove"}
+          .label=${this.hass.localize("ui.common.remove") ||
+          translate(this.hass, "Remove")}
           @click=${() => this._removeCustomAttribute(index)}
         ></ha-icon-button>
       </div>
@@ -682,17 +699,17 @@ export class WeatherForecastCardEditor
       case "entity":
         return (
           this.hass.localize("ui.panel.lovelace.editor.card.generic.entity") ||
-          "Entity"
+          translate(this.hass, "Entity")
         );
       case "label":
         return (
           this.hass.localize("ui.panel.lovelace.editor.card.generic.name") ||
-          "Name"
+          translate(this.hass, "Name")
         );
       case "icon":
         return (
           this.hass.localize("ui.panel.lovelace.editor.card.generic.icon") ||
-          "Icon"
+          translate(this.hass, "Icon")
         );
       default:
         return schema.name;
@@ -714,10 +731,7 @@ export class WeatherForecastCardEditor
     this._commitCustomAttributes(custom);
   };
 
-  private _customAttributeChanged = (
-    index: number,
-    ev: CustomEvent
-  ): void => {
+  private _customAttributeChanged = (index: number, ev: CustomEvent): void => {
     ev.stopPropagation();
     const custom = extractCustomAttributes(
       this._config.current?.show_attributes
@@ -768,31 +782,23 @@ export class WeatherForecastCardEditor
   private _computeLabel = (schema: HaFormSchema): string | undefined => {
     if (schema.name.startsWith("current.attribute_label_")) {
       const attribute = schema.name.replace("current.attribute_label_", "");
-      const attributeLabel =
-        this.localize(`ui.card.weather.attributes.${attribute}`) ||
-        capitalize(attribute).replace(/_/g, " ");
-      return `${attributeLabel} label`;
+      return translate(this.hass, "{attribute} label", {
+        attribute: weatherAttributeLabel(this.hass, attribute, this.localize),
+      });
     }
 
     if (schema.name.startsWith("current.attribute_icon_")) {
       const attribute = schema.name.replace("current.attribute_icon_", "");
-      const attributeLabel =
-        this.localize(`ui.card.weather.attributes.${attribute}`) ||
-        capitalize(attribute).replace(/_/g, " ");
-      return `${attributeLabel} icon`;
+      return translate(this.hass, "{attribute} icon", {
+        attribute: weatherAttributeLabel(this.hass, attribute, this.localize),
+      });
     }
 
     if (schema.name.startsWith("current.attribute_entity_")) {
       const attribute = schema.name.replace("current.attribute_entity_", "");
-      const attributeLabel =
-        this.localize(`ui.card.weather.attributes.${attribute}`) ||
-        capitalize(attribute).replace(/_/g, " ");
-      const entityLabel = (
-        this.hass!.localize("ui.panel.lovelace.editor.card.generic.entity") ||
-        "entity"
-      ).toLocaleLowerCase();
-
-      return `${attributeLabel} ${entityLabel}`;
+      return translate(this.hass, "{attribute} entity", {
+        attribute: weatherAttributeLabel(this.hass, attribute, this.localize),
+      });
     }
 
     const name = schema.name.startsWith("forecast_action.")
@@ -804,15 +810,12 @@ export class WeatherForecastCardEditor
         return `${this.hass!.localize("ui.panel.lovelace.editor.card.generic.entity")} (${(
           this.hass!.localize(
             "ui.panel.lovelace.editor.card.config.required"
-          ) || "required"
+          ) || translate(this.hass, "required")
         ).toLocaleLowerCase()})`;
       case "name":
         return this.hass.localize("ui.panel.lovelace.editor.card.generic.name");
       case "current.temperature_entity":
-        return `${this.hass!.localize("ui.card.weather.attributes.temperature")} ${(
-          this.hass!.localize("ui.panel.lovelace.editor.card.generic.entity") ||
-          "entity"
-        ).toLocaleLowerCase()}`;
+        return translate(this.hass, "Temperature entity");
       case "forecast_mode":
         return this.hass!.localize(
           "ui.panel.lovelace.editor.card.weather-forecast.weather_to_show"
@@ -822,71 +825,57 @@ export class WeatherForecastCardEditor
           "ui.panel.lovelace.editor.card.weather-forecast.forecast_type"
         );
       case "forecast_types":
-        return "Forecast types to load";
+        return translate(this.hass, "Forecast types to load");
       case "icons_path":
-        return "Path to custom icons";
+        return translate(this.hass, "Path to custom icons");
       case "current.show_attributes":
         return (
           this.hass!.localize(
             "ui.panel.lovelace.editor.card.generic.attribute"
-          ) || "attribute"
+          ) || translate(this.hass, "attribute")
         );
       case "current.secondary_info_attribute":
         return (
           this.hass.localize(
             "ui.panel.lovelace.editor.card.generic.secondary_info_attribute"
-          ) || "Secondary info attribute"
+          ) || translate(this.hass, "Secondary info attribute")
         );
       case "forecast.extra_attribute":
-        return `Extra ${(
-          this.hass!.localize("ui.card.weather.forecast") || "forecast"
-        ).toLocaleLowerCase()} ${(
-          this.hass!.localize(
-            "ui.panel.lovelace.editor.card.generic.attribute"
-          ) || "attribute"
-        ).toLocaleLowerCase()}`;
+        return translate(this.hass, "Extra forecast attribute");
       case "forecast.mode":
-        return "Forecast display mode";
+        return translate(this.hass, "Forecast display mode");
       case "current.temperature_precision":
-        return "Current temperature precision";
+        return translate(this.hass, "Current temperature precision");
       case "forecast.temperature_precision":
-        return "Forecast temperature precision";
+        return translate(this.hass, "Forecast temperature precision");
       case "forecast.scroll_to_selected":
-        return "Scroll to selected forecast";
+        return translate(this.hass, "Scroll to selected forecast");
       case "forecast.show_sun_times":
-        return "Show sunrise and sunset times";
+        return translate(this.hass, "Show sunrise and sunset times");
       case "forecast.use_color_thresholds":
-        return "Use color thresholds";
+        return translate(this.hass, "Use color thresholds");
       case "forecast.show_attribute_selector":
-        return "Show forecast attribute selector";
+        return translate(this.hass, "Show forecast attribute selector");
       case "forecast.default_chart_attribute":
-        return "Default chart forecast attribute";
+        return translate(this.hass, "Default chart forecast attribute");
       case "forecast.hourly_group_size":
-        return "Hourly forecast group size";
+        return translate(this.hass, "Hourly forecast group size");
       case "forecast.hourly_slots":
-        return "Hourly forecast slots";
+        return translate(this.hass, "Hourly forecast slots");
       case "forecast.daily_slots":
-        return "Daily forecast slots";
+        return translate(this.hass, "Daily forecast slots");
       case "forecast_interactions":
-        return `${this.hass!.localize("ui.card.weather.forecast")} ${(
-          this.hass!.localize(
-            `ui.panel.lovelace.editor.card.generic.interactions`
-          ) || "interactions"
-        ).toLocaleLowerCase()}`;
+        return translate(this.hass, "Forecast interactions");
       case "advanced_settings":
         return this.hass!.localize(
           "ui.dialogs.helper_settings.generic.advanced_settings"
         );
       case "show_condition_effects":
-        return "Show condition effects";
+        return translate(this.hass, "Show condition effects");
       case "show_moon_phase":
-        return "Show moon phase";
+        return translate(this.hass, "Show moon phase");
       case "attribute_entities":
-        return `${
-          this.hass!.localize(
-            "ui.panel.lovelace.editor.card.generic.attribute"
-          ) || "attribute"
-        } ${(this.hass!.localize("ui.panel.lovelace.editor.card.generic.entities") || "entities").toLocaleLowerCase()}`;
+        return translate(this.hass, "Attribute entities");
       default:
         return this.hass!.localize(
           `ui.panel.lovelace.editor.card.generic.${name}`
@@ -897,51 +886,120 @@ export class WeatherForecastCardEditor
   private _computeHelper = (schema: HaFormSchema): string | undefined => {
     switch (schema.name) {
       case "current.temperature_entity":
-        return "Optional temperature sensor entity to override the weather entity's temperature.";
+        return translate(
+          this.hass,
+          "Optional temperature sensor entity to override the weather entity's temperature."
+        );
       case "default_forecast":
-        return "Select the default forecast type to show when forecasts are enabled. Users can still toggle between hourly and daily forecasts if both are available.";
+        return translate(
+          this.hass,
+          "Select the default forecast type to show when forecasts are enabled. Users can still toggle between hourly and daily forecasts if both are available."
+        );
       case "forecast_types":
-        return "Limit which forecast types the card subscribes to. Loading only the forecast you display reduces websocket load, which can prevent dashboard slowdowns on resource-constrained devices.";
+        return translate(
+          this.hass,
+          "Limit which forecast types the card subscribes to. Loading only the forecast you display reduces websocket load, which can prevent dashboard slowdowns on resource-constrained devices."
+        );
       case "current.show_attributes":
-        return "Select which weather attributes to display in the current weather section.";
+        return translate(
+          this.hass,
+          "Select which weather attributes to display in the current weather section."
+        );
       case "current.secondary_info_attribute":
-        return "Select a weather attribute to display as secondary information in the current weather section.";
+        return translate(
+          this.hass,
+          "Select a weather attribute to display as secondary information in the current weather section."
+        );
       case "forecast.extra_attribute":
-        return "Select an extra attribute to display below each forecast.";
+        return translate(
+          this.hass,
+          "Select an extra attribute to display below each forecast."
+        );
       case "forecast_interactions":
-        return "Action to perform when the forecast section is interacted with. Default tap action toggles between hourly and daily forecasts.";
+        return translate(
+          this.hass,
+          "Action to perform when the forecast section is interacted with. Default tap action toggles between hourly and daily forecasts."
+        );
       case "interactions":
-        return "Action to perform when the non-forecast area of the card is interacted with.";
+        return translate(
+          this.hass,
+          "Action to perform when the non-forecast area of the card is interacted with."
+        );
       case "icons_path":
-        return "Path to custom weather condition icons (e.g., /local/img/weather).";
+        return translate(
+          this.hass,
+          "Path to custom weather condition icons (e.g., /local/img/weather)."
+        );
       case "forecast.scroll_to_selected":
-        return "Automatically scrolls to the first hourly forecast of the selected date when switching to hourly view, and returns to the first daily entry when switching back.";
+        return translate(
+          this.hass,
+          "Automatically scrolls to the first hourly forecast of the selected date when switching to hourly view, and returns to the first daily entry when switching back."
+        );
       case "forecast.show_sun_times":
-        return "Displays sunrise and sunset times in the hourly forecast, and uses specific icons to visualize clear night conditions.";
+        return translate(
+          this.hass,
+          "Displays sunrise and sunset times in the hourly forecast, and uses specific icons to visualize clear night conditions."
+        );
       case "forecast.use_color_thresholds":
-        return "Replaces solid temperature lines with a gradient based on actual values when using forecast chart mode.";
+        return translate(
+          this.hass,
+          "Replaces solid temperature lines with a gradient based on actual values when using forecast chart mode."
+        );
       case "forecast.show_attribute_selector":
-        return "When enabled and using chart mode, shows a selector above the forecast to choose which weather attribute to display.";
+        return translate(
+          this.hass,
+          "When enabled and using chart mode, shows a selector above the forecast to choose which weather attribute to display."
+        );
       case "forecast.default_chart_attribute":
-        return "The forecast attribute to visualize by default in chart mode.";
+        return translate(
+          this.hass,
+          "The forecast attribute to visualize by default in chart mode."
+        );
       case "forecast.hourly_group_size":
-        return "Aggregate hourly forecast data into groups to reduce the number of forecast entries shown.";
+        return translate(
+          this.hass,
+          "Aggregate hourly forecast data into groups to reduce the number of forecast entries shown."
+        );
       case "forecast.hourly_slots":
-        return "Limit the number of hourly forecast entries to show.";
+        return translate(
+          this.hass,
+          "Limit the number of hourly forecast entries to show."
+        );
       case "forecast.daily_slots":
-        return "Limit the number of daily forecast entries to show.";
+        return translate(
+          this.hass,
+          "Limit the number of daily forecast entries to show."
+        );
       case "current.temperature_precision":
-        return "The number of decimal places to show for current temperature values.";
+        return translate(
+          this.hass,
+          "The number of decimal places to show for current temperature values."
+        );
       case "forecast.temperature_precision":
-        return "The number of decimal places to show for forecast temperature values.";
+        return translate(
+          this.hass,
+          "The number of decimal places to show for forecast temperature values."
+        );
       case "name":
-        return "Overrides the friendly name of the entity.";
+        return translate(
+          this.hass,
+          "Overrides the friendly name of the entity."
+        );
       case "show_condition_effects":
-        return "Select which weather conditions initiate visual effects and animations on the card.";
+        return translate(
+          this.hass,
+          "Select which weather conditions initiate visual effects and animations on the card."
+        );
       case "show_moon_phase":
-        return "Shades the night-time moon to match the current lunar phase based on your Home Assistant location. Disable to always show a full moon.";
+        return translate(
+          this.hass,
+          "Shades the night-time moon to match the current lunar phase based on your Home Assistant location. Disable to always show a full moon."
+        );
       case "attribute_entities":
-        return "Override weather attribute values with custom sensor entities.";
+        return translate(
+          this.hass,
+          "Override weather attribute values with custom sensor entities."
+        );
       default:
         return undefined;
     }
@@ -1026,7 +1084,11 @@ export class WeatherForecastCardEditor
         );
         newConfig.current.show_attributes = buildShowAttributes(
           newConfig.current.show_attributes,
-          { entity: entityOverrides, label: labelOverrides, icon: iconOverrides },
+          {
+            entity: entityOverrides,
+            label: labelOverrides,
+            icon: iconOverrides,
+          },
           customItems
         );
       }
